@@ -1,0 +1,86 @@
+# syntax=docker/sandbox-kit:3
+# yaml-language-server: $schema=https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+#
+# Development environment for this repository in a Docker Sandbox. Loaded as a
+# local kit by ../sbxenv.yaml. Declaration-only: the sbx/claude workload already
+# ships Python 3.14, pip, uv, git, gh, Docker (buildx + compose), jq and make.
+schemaVersion: "3"
+kind: mixin
+displayName: Etebase server development
+author: Skycoder42
+description: >-
+  Network access, dhi.io registry auth and agent instructions for
+  developing the Etebase server in a sandbox.
+sourceUrl: https://github.com/Skycoder42/server/tree/master/sbx-kit
+licenses:
+  - AGPL-3.0-only
+version: "1.0.0"
+
+provides:
+  - etebase-dev
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    config:
+      runtime:
+        allow:
+          # pip (venv setup, requirements regeneration)
+          - pypi.org
+          - files.pythonhosted.org
+          # gh / git
+          - github.com
+          - api.github.com
+          - uploads.github.com
+          - codeload.github.com
+          - objects.githubusercontent.com
+          # Docker Hub: redis for the live-Redis tests, victorrds/etesync for
+          # the compat suite, python:* for non-DHI image builds
+          - registry-1.docker.io
+          - auth.docker.io
+          - index.docker.io
+          - production.cloudflare.docker.com
+          - docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com
+          # Docker Hardened Images (default base of docker/etebase/Dockerfile)
+          - dhi.io
+          # apk in the builder stage when built from non-DHI base images
+          - dl-cdn.alpinelinux.org
+
+  # Registry login for dhi.io through proxy-managed placeholders. The credential
+  # itself comes from `registries:` in sbxenv.yaml. Optional, so the sandbox
+  # still starts without it (only DHI image builds fail then).
+  - type: com.docker.sandbox/docker-auth@1
+    optional: true
+    config:
+      registries:
+        - dhi.io
+
+  - type: com.docker.sandbox/agent-context@2
+    config:
+      delivery: inline
+      content: |
+        ## Etebase server sandbox
+
+        You run inside a Docker Sandbox (microVM) created from `sbxenv.yaml`.
+        The project instructions in `AGENTS.md` still apply; these notes cover
+        what differs in the sandbox.
+
+        - **venv**: Paseo creates `.venv` for new worktrees (`worktree.setup`
+          in `paseo.json`). The primary checkout gets none automatically: if
+          `.venv` is missing or `requirements*.txt` changed, run the
+          `setup-venv` workspace script (`paseo script` / the Scripts menu).
+          Use `.venv/bin/python`, `.venv/bin/ruff` and `.venv/bin/mypy`.
+        - **Redis is not started automatically. Start it yourself** before
+          running the live-Redis tests (`test_websocket_redis.py`) or anything
+          under `/api/v1/ws/*`:
+          `docker start etebase-redis 2>/dev/null || docker run -d --name etebase-redis -p 6390:6379 docker.io/library/redis:8-alpine`,
+          then export `ETEBASE_REDIS_URI=redis://127.0.0.1:6390/0`. Unset it
+          again for `test_subscription_ticket_requires_redis`, which only runs
+          without Redis.
+        - **Containers**: use `docker` (the sandbox has its own Docker
+          Engine), not `podman`. Login to `dhi.io` is provided by the sandbox
+          proxy, so `./docker/build.sh server` and `docker/e2e` work without
+          `docker login`. If a `dhi.io` pull fails with an auth error, tell the
+          user instead of switching base images silently.
+        - **Network**: egress is allow-listed. A `403` from the proxy means the
+          host is not allowed; tell the user which host you need rather than
+          working around it.

@@ -10,9 +10,10 @@ Etebase 2.0 server (Python). Fork of <https://github.com/etesync/server> (`upstr
 
 ## Commands
 
-- Venv from the system Python: `/usr/bin/python3 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt`.
+- Venv from the system Python: `/usr/bin/python3 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt`. Paseo does this for new worktrees (`worktree.setup` in `paseo.json`); keep it in sync with the `setup-venv` script there.
 - CI gates on `ruff check .`, `ruff format --check .`, `mypy .` and `.venv/bin/python -m pytest` — keep all green.
 - `./docker/build.sh server-check` builds a clean checkout, checks no secrets are baked in and smoke-tests the server.
+- Docker Sandbox: `sbx env run` (`sbxenv.yaml`). The local kit `sbx-kit/etebase-dev.yaml` holds the egress allowlist, the `dhi.io` registry auth request and the in-sandbox agent instructions — sandbox-only guidance goes there, not here.
 
 ## Dependencies
 

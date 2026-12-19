@@ -1,0 +1,13 @@
+{
+  "worktree": {
+    "setup": [
+      "[ -x .venv/bin/python ] || python3 -m venv .venv || { rm -rf .venv; uv venv --seed --python python3 .venv; }",
+      ".venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt -r requirements-dev.txt"
+    ]
+  },
+  "scripts": {
+    "setup-venv": {
+      "command": "{ [ -x .venv/bin/python ] || python3 -m venv .venv || { rm -rf .venv; uv venv --seed --python python3 .venv; }; } && .venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt -r requirements-dev.txt"
+    }
+  }
+}
