@@ -22,25 +22,6 @@ bindings:
         - api.anthropic.com
         - mcp-proxy.anthropic.com
 
-# Pull credentials for Docker Hardened Images (base of docker/etebase/Dockerfile),
-# taken from an existing `podman login dhi.io` / `docker login dhi.io` on the
-# host. Injected by the sandbox proxy for the kit's docker-auth@1 request; the
-# real token never enters the sandbox.
-registries:
-  dhi.io:
-    username:
-      command: >-
-        a=$(for f in "${REGISTRY_AUTH_FILE:-}" "${XDG_RUNTIME_DIR:-}/containers/auth.json"
-        "$HOME/.config/containers/auth.json" "$HOME/.docker/config.json";
-        do jq -er '.auths["dhi.io"].auth' "$f" 2>/dev/null && break; done)
-        && printf '%s' "$a" | base64 -d | cut -d: -f1
-    secret:
-      command: >-
-        a=$(for f in "${REGISTRY_AUTH_FILE:-}" "${XDG_RUNTIME_DIR:-}/containers/auth.json"
-        "$HOME/.config/containers/auth.json" "$HOME/.docker/config.json";
-        do jq -er '.auths["dhi.io"].auth' "$f" 2>/dev/null && break; done)
-        && printf '%s' "$a" | base64 -d | cut -d: -f2-
-
 lifecycle:
   postCreate:
     - name: Disable the Claude Code Bash sandbox
